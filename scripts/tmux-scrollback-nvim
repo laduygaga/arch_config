@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Open current tmux pane scrollback in Neovim using footclient
+# Usage: Run directly or trigger via tmux keybinding
+
+set -euo pipefail
+
+# Check if running inside a tmux session
+if [ -z "${TMUX:-}" ]; then
+    echo "Error: Not running inside a tmux session." >&2
+    exit 1
+fi
+
+# Parse optional arguments
+COLOR_FLAG=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -c|--color)
+            COLOR_FLAG="-e"
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: $(basename "$0") [-c|--color]"
+            echo "  -c, --color  Preserve ANSI escape sequences for text colors"
+            exit 0
+            ;;
+        *)
+            shift
+            ;;
+    esac
+done
+
+# Create a secure temporary file
+TMPFILE=$(mktemp "${TMPDIR:-/tmp}/tmux-scrollback-XXXXXX.txt")
+
+# Ensure cleanup on exit or interrupt
+trap 'rm -f "$TMPFILE"' EXIT INT TERM
+
+# Capture tmux pane scrollback
+# -p: Output to stdout
+# -S -: Start from beginning of scrollback history
+# -J: Join line wraps
+# ${COLOR_FLAG}: Include ANSI escape sequences if requested
+if [ -n "$COLOR_FLAG" ]; then
+    tmux capture-pane -e -p -S - -J > "$TMPFILE"
+else
+    tmux capture-pane -p -S - -J > "$TMPFILE"
+fi
+
+# Open in Neovim using footclient (with fallbacks)
+if command -v footclient &>/dev/null; then
+    footclient nvim "+ normal G" "$TMPFILE"
+elif command -v foot &>/dev/null; then
+    foot nvim "+ normal G" "$TMPFILE"
+else
+    nvim "+ normal G" "$TMPFILE"
+fi
