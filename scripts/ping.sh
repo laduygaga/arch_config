@@ -1,14 +1,31 @@
-#!/bin/sh
+#!/usr/bin/env sh
 
-HOST=1.1.1.1
+HOST="1.1.1.1"
+CACHE="/tmp/mangobar_ping"
+LOCK="/tmp/mangobar_ping.lock"
 
-if ! ping=$(ping -4 -n -c 1 -W 1 $HOST 2>/dev/null); then
-    echo "no internet"
+# Print existing cache right away so the bar never blocks
+if [ -f "$CACHE" ]; then
+    cat "$CACHE"
 else
-    rtt=$(echo "$ping" | sed -rn 's/.*time=([0-9]{1,})\.?[0-9]{0,} ms.*/\1/p')
-    if [ -z "$rtt" ]; then
-        echo ""
-    else
-        echo "${rtt}ms"
-    fi
+    echo "..."
+fi
+
+# Update in background if no update is currently running
+if mkdir "$LOCK" 2>/dev/null; then
+    (
+        trap 'rm -rf "$LOCK"' EXIT
+        if ! ip route show default 2>/dev/null | grep -q .; then
+            printf 'no internet\n' > "$CACHE"
+        elif ping=$(ping -4 -n -c 1 -W 0.5 "$HOST" 2>/dev/null); then
+            rtt=$(printf '%s\n' "$ping" | sed -rn 's/.*time=([0-9]+)\.?[0-9]* ms.*/\1/p')
+            if [ -n "$rtt" ]; then
+                printf '%sms\n' "$rtt" > "$CACHE"
+            else
+                printf '\n' > "$CACHE"
+            fi
+        else
+            printf 'no internet\n' > "$CACHE"
+        fi
+    ) >/dev/null 2>&1 &
 fi
