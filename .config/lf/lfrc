@@ -143,11 +143,13 @@ map a push A<a-b> # after extention
 
 map <c-e> down
 map <c-y> up
-map V push :!nvim<space>
 
 # map W $setsid -f $TERMINAL >/dev/null 2>&1
 
-map Y $printf "%s" "$fx" | xclip -selection clipboard # copy path of file
+# map Y $printf "%s" "$fx" | xclip -selection clipboard # copy path of file
+# use wl-copy instead
+map Y $printf "%s" "$fx" | wl-copy
+map U $printf '%s\n' $fx | while IFS= read -r p; do [ -n "$p" ] && printf 'file://%s\r\n' "$p"; done | wl-copy --type text/uri-list
 
 # Source Bookmarks
 # source "~/.config/lf/shortcutrc"
