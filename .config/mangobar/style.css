@@ -47,6 +47,11 @@
     padding: 0 4px;
 }
 
+#custom-battery {
+    color: #5fd7af;
+    padding: 0 4px;
+}
+
 #disk, #custom-disk {
     color: #d65c20;
     padding: 0 4px;

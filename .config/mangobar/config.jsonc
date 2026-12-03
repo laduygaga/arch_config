@@ -11,6 +11,7 @@
         "custom/ping",
         "cpu",
         "memory",
+        "custom/battery",
         "custom/disk",
         "network",
         "custom/music",
@@ -35,6 +36,10 @@
     "memory": {
         "format": "{percent}%",
         "interval": 2
+    },
+    "custom/battery": {
+        "exec": "battery_x200.sh 2>/dev/null || echo ''",
+        "interval": 10
     },
     "custom/disk": {
         "exec": "df -h / | awk 'NR==2 {print $4}'",
