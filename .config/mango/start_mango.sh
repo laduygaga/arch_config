@@ -3,6 +3,7 @@
 
 export PATH="$PATH:$HOME/.local/bin:$HOME/gits/arch_config/scripts:$HOME/gits/arch_config/.local/bin/statusbar:$HOME/go/bin"
 export VISUAL=nvim
+# export XDG_PICTURE_DIR=$HOME/Pictures
 export EDITOR=$VISUAL
 export BROWSER="/usr/bin/google-chrome-stable"
 export SHELL=/usr/bin/zsh
