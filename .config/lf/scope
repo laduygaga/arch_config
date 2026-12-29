@@ -14,12 +14,39 @@ if [ "$FILE_SIZE" -gt "$MAX_SIZE" ]; then
 	exit 1
 fi
 
+# A tmux pane doesn't inherit SSH_CONNECTION from the client viewing it
+over_ssh() {
+	if [ -n "$TMUX" ]; then
+		grep -qz '^SSH_CONNECTION=' "/proc/$(tmux display -p '#{client_pid}')/environ" 2>/dev/null
+	else
+		[ -n "$SSH_CONNECTION" ]
+	fi
+}
+
+sixel() {
+	(IFS=" "; chafa -f sixel -s "${2}x${3}" $CHAFA_OPTS "$1")
+}
+
 image() {
+	# Smaller images with fewer colours over SSH, to send less data
+	width=$2 height=$3 CHAFA_OPTS=
+	if over_ssh; then
+		width=$(($2 * 6 / 10)) height=$(($3 * 6 / 10))
+		CHAFA_OPTS="-c 240 --dither none"
+	fi
+
+	# neovim's terminal drops sixel, so ask the surrounding neovim to draw it
+	if [ -n "$NVIM" ] && { [ -z "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY$SSH_CONNECTION" ]; }; then
+		file=$(realpath -- "$1" | sed "s/'/''/g")
+		nvim --server "$NVIM" --remote-expr "v:lua.require'duynn.sixel'.terminal_draw('$file', ${4}, ${5}, $(($2-1)), $(($3-1)))" >/dev/null 2>&1
+		exit 1
+	fi
+
 	# 1. If inside a TMUX session, completely bypass the slow X11 Ueberzug overlay.
 	# WezTerm processes inline protocols instantly inside tmux panes.
 	if [ -n "$TMUX" ]; then
 		if command -v chafa >/dev/null 2>&1; then
-			chafa -f sixel -s "${2}x${3}" "$1"
+			sixel "$1" "$width" "$height"
 			exit 1  # Crucial: Tells lf not to wait or try to cache text layout
 		fi
 	fi
@@ -30,7 +57,7 @@ image() {
 		printf '{"action": "add", "identifier": "PREVIEW", "x": "%s", "y": "%s", "width": "%s", "height": "%s", "scaler": "contain", "path": "%s"}\n' "$4" "$5" "$(($2-1))" "$(($3-1))" "$1" > "$FIFO_UEBERZUG"
 	elif command -v chafa >/dev/null 2>&1; then
 		# Fallback to Chafa (Wayland, SSH, etc.)
-		chafa -f sixel -s "${2}x${3}" "$1"
+		sixel "$1" "$width" "$height"
 	else
 		mediainfo "$1"
 	fi
