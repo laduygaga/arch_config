@@ -23,8 +23,27 @@ over_ssh() {
 	fi
 }
 
-sixel() {
+chafa_sixel() {
 	(IFS=" "; chafa -f sixel -s "${2}x${3}" $CHAFA_OPTS "$1")
+}
+
+sixel() {
+	if [ -z "$TMUX" ]; then
+		chafa_sixel "$@"
+		return
+	fi
+	# tmux silently drops images over 1MB (input-buffer-size), so retry smaller
+	out=$(mktemp) w=$2 h=$3
+	while chafa_sixel "$1" "$w" "$h" >|"$out"; do
+		[ "$(wc -c <"$out")" -lt 1000000 ] || [ "$w" -le 10 ] && break
+		if [ -z "$CHAFA_OPTS" ]; then
+			CHAFA_OPTS="-c 240 --dither none"
+		else
+			w=$((w * 8 / 10)) h=$((h * 8 / 10))
+		fi
+	done
+	cat "$out"
+	rm -f "$out"
 }
 
 image() {
