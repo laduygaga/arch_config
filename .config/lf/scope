@@ -38,7 +38,7 @@ image() {
 	# neovim's terminal drops sixel, so ask the surrounding neovim to draw it
 	if [ -n "$NVIM" ] && { [ -z "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY$SSH_CONNECTION" ]; }; then
 		file=$(realpath -- "$1" | sed "s/'/''/g")
-		nvim --server "$NVIM" --remote-expr "v:lua.require'duynn.sixel'.terminal_draw('$file', ${4}, ${5}, $(($2-1)), $(($3-1)))" >/dev/null 2>&1
+		nvim --server "$NVIM" --remote-expr "v:lua.require'duynn.sixel'.terminal_draw('$file', ${4}, ${5}, $(($2-1)), $(($3-1)), $PPID)" >/dev/null 2>&1
 		exit 1
 	fi
 
